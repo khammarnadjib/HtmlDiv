@@ -1,3 +1,23 @@
+
+Filtre Dat Eff =
+VAR VisionSelected =
+    SELECTEDVALUE ( 'Vision'[Vision], "Daily" )
+
+VAR TodayDate =
+    TODAY()
+
+VAR StartCurrentMonth =
+    DATE ( YEAR ( TodayDate ), MONTH ( TodayDate ), 1 )
+
+VAR StartNextMonth =
+    EOMONTH ( TodayDate, 0 ) + 1
+
+VAR StartPreviousMonth =
+    EOMONTH ( TodayDate, -2 ) + 1
+
+VAR EndPreviousMonth =
+    EOMONTH ( TodayDate, -1 )
+
 -- 5e jour ouvré du mois courant
 VAR FifthWorkingDayCurrent =
     MAXX (
