@@ -1,0 +1,124 @@
+
+Moyenne_30J_NB =
+VAR DatesDisponibles =
+    CALCULATETABLE (
+        SELECTCOLUMNS (
+            VALUES (
+                'acc_cashbreak Aggregated Table'[dat_eff]
+            ),
+            "SnapshotDate",
+                'acc_cashbreak Aggregated Table'[dat_eff]
+        ),
+        REMOVEFILTERS ( 'Calendar' ),
+        REMOVEFILTERS (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        )
+    )
+
+VAR DerniereDate =
+    MAXX ( DatesDisponibles, [SnapshotDate] )
+
+VAR Dernieres30Dates =
+    TOPN (
+        30,
+        FILTER (
+            DatesDisponibles,
+            [SnapshotDate] <= DerniereDate
+        ),
+        [SnapshotDate], DESC
+    )
+
+RETURN
+    AVERAGEX (
+        Dernieres30Dates,
+        VAR DateSnapshot = [SnapshotDate]
+        RETURN
+            CALCULATE (
+                SUM (
+                    'acc_cashbreak Aggregated Table'[NB Suspense]
+                ),
+                REMOVEFILTERS ( 'Calendar' ),
+                REMOVEFILTERS (
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                ),
+                TREATAS (
+                    { DateSnapshot },
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                )
+            )
+    )
+
+
+
+
+Moyenne_30J_1_NB =
+VAR DatesDisponibles =
+    CALCULATETABLE (
+        SELECTCOLUMNS (
+            VALUES (
+                'acc_cashbreak Aggregated Table'[dat_eff]
+            ),
+            "SnapshotDate",
+                'acc_cashbreak Aggregated Table'[dat_eff]
+        ),
+        REMOVEFILTERS ( 'Calendar' ),
+        REMOVEFILTERS (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        )
+    )
+
+VAR DerniereDate =
+    MAXX ( DatesDisponibles, [SnapshotDate] )
+
+VAR Dernieres30Dates =
+    TOPN (
+        30,
+        FILTER (
+            DatesDisponibles,
+            [SnapshotDate] <= DerniereDate
+        ),
+        [SnapshotDate], DESC
+    )
+
+VAR PremiereDate =
+    MINX ( Dernieres30Dates, [SnapshotDate] )
+
+VAR DatesPrecedentes =
+    TOPN (
+        30,
+        FILTER (
+            DatesDisponibles,
+            [SnapshotDate] < PremiereDate
+        ),
+        [SnapshotDate], DESC
+    )
+
+RETURN
+    AVERAGEX (
+        DatesPrecedentes,
+        VAR DateSnapshot = [SnapshotDate]
+        RETURN
+            CALCULATE (
+                SUM (
+                    'acc_cashbreak Aggregated Table'[NB Suspense]
+                ),
+                REMOVEFILTERS ( 'Calendar' ),
+                REMOVEFILTERS (
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                ),
+                TREATAS (
+                    { DateSnapshot },
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                )
+            )
+    )
+
+
+Variation_30J_NB_% =
+DIVIDE (
+    [Moyenne_30J_NB] - [Moyenne_30J_1_NB],
+    [Moyenne_30J_1_NB]
+)
+
+
+
