@@ -1,50 +1,30 @@
-Is In Display Period =
-VAR ReportingDate =
-    SELECTEDVALUE(
-        'Date selector (reporting)'[Date reporting]
-    )
+Value Agg Category =
+VAR SelectedCategory =
+    SELECTEDVALUE(Category[Category])
 
-VAR DefaultStart =
-    EDATE(ReportingDate, -13)
-
-VAR SelectedStart =
-    MIN('Date selector (date effect)'[Date effet])
-
-VAR SelectedEnd =
-    MAX('Date selector (date effect)'[Date effet])
-
-VAR EffectiveStart =
-    MAX(DefaultStart, SelectedStart)
-
-VAR EffectiveEnd =
-    MIN(ReportingDate, SelectedEnd)
-
-VAR DatesToApply =
-    FILTER(
-        ALL('Date selector (date effect)'[Date effet]),
-        'Date selector (date effect)'[Date effet]
-            >= EffectiveStart
-            &&
-        'Date selector (date effect)'[Date effet]
-            <= EffectiveEnd
-    )
-
-VAR MatchingRows =
-    CALCULATE(
-        COUNTROWS('CPS Accounting'),
-        KEEPFILTERS(
-            TREATAS(
-                DatesToApply,
-                'CPS Accounting'[Date effet]
+VAR SelectedCodes =
+    CALCULATETABLE(
+        VALUES(UFO[Code UFO]),
+        FILTER(
+            ALL(UFO[Business Line]),
+            SWITCH(
+                SelectedCategory,
+                "Financing",
+                    UFO[Business Line] IN {"FinOps", "GBO"},
+                "Trade Finance",
+                    UFO[Business Line] IN {"TF", "GBO"},
+                "Treasury",
+                    UFO[Business Line] = "TSO",
+                FALSE()
             )
         )
     )
 
 RETURN
-    IF(
-        NOT ISBLANK(ReportingDate)
-            && EffectiveStart <= EffectiveEnd
-            && MatchingRows > 0,
-        1,
-        0
+CALCULATE(
+    [Value Agg],
+    TREATAS(
+        SelectedCodes,
+        'acc_cashbreak Aggregated Table'[Code UFO]
     )
+)
