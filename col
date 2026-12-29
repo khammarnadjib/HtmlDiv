@@ -1,4 +1,87 @@
 
+Value Agg Evo =
+VAR SelectedUnit =
+    SELECTEDVALUE ( Unit[Order], 0 )
+
+VAR VisionSelected =
+    SELECTEDVALUE (
+        'Aged Balance Parameter'[Value4],
+        "Daily"
+    )
+
+VAR CurrentDate =
+    TODAY()
+
+VAR LastCompleteMonth =
+    EOMONTH ( CurrentDate, -1 )
+
+VAR CurrentAxisDate =
+    MAX ( 'Calendar'[jour] )
+
+VAR MonthStart =
+    DATE (
+        YEAR ( CurrentAxisDate ),
+        MONTH ( CurrentAxisDate ),
+        1
+    )
+
+VAR MonthEnd =
+    EOMONTH ( CurrentAxisDate, 0 )
+
+-- Dernier snapshot disponible du mois
+VAR LastSnapshotDate =
+    CALCULATE (
+        MAX (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        ),
+        REMOVEFILTERS ( 'Calendar' ),
+        REMOVEFILTERS (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        ),
+        'acc_cashbreak Aggregated Table'[dat_eff]
+            >= MonthStart,
+        'acc_cashbreak Aggregated Table'[dat_eff]
+            <= MonthEnd
+    )
+
+RETURN
+    SWITCH (
+        TRUE(),
+
+        -- DAILY : fonctionnement actuel
+        VisionSelected = "Daily",
+            SWITCH (
+                SelectedUnit,
+                0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+                1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+                2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+            ),
+
+        -- MONTHLY : uniquement les mois complets
+        VisionSelected = "Monthly"
+            && CurrentAxisDate <= LastCompleteMonth,
+            CALCULATE (
+                SWITCH (
+                    SelectedUnit,
+                    0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+                    1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+                    2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+                ),
+                REMOVEFILTERS ( 'Calendar' ),
+                REMOVEFILTERS (
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                ),
+                'acc_cashbreak Aggregated Table'[dat_eff]
+                    = LastSnapshotDate
+            ),
+
+        BLANK()
+    )
+
+
+------
+
+
 Couleur KRI =
 VAR VisionSelected =
     SELECTEDVALUE(
