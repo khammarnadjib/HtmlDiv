@@ -1,0 +1,63 @@
+
+Couleur KRI =
+VAR VisionSelected =
+    SELECTEDVALUE(
+        'Aged Balance Parameter'[Value4],
+        "Daily"
+    )
+
+VAR Categorie =
+    SWITCH(
+        VisionSelected,
+        "Daily",
+            SELECTEDVALUE(
+                'acc_cashbreak Aggregated Table'[Aged balance Calculated Daily]
+            ),
+        "Monthly",
+            SELECTEDVALUE(
+                'acc_cashbreak Aggregated Table'[Aged balance Calculated Monthly]
+            )
+    )
+
+VAR NbSuspens = [Nb Suspens Agg]
+
+RETURN
+    SWITCH(
+        TRUE(),
+
+        ISBLANK(NbSuspens),
+            BLANK(),
+
+        -- Entre 6 et 12 mois
+        Categorie = "between 6 and 12 months"
+            && NbSuspens < 10,
+            "#00B050",
+
+        Categorie = "between 6 and 12 months"
+            && NbSuspens <= 20,
+            "#FFC000",
+
+        Categorie = "between 6 and 12 months"
+            && NbSuspens > 20,
+            "#FF0000",
+
+        -- Plus d'un an
+        Categorie = "more than 1 year"
+            && NbSuspens > 0,
+            "#FF0000",
+
+        Categorie = "more than 1 year"
+            && NbSuspens = 0,
+            "#00B050",
+
+        -- Plus de 300K ABS et supérieur à 6 mois
+        Categorie = ">300k ABS et supérieur à 6 mois"
+            && NbSuspens > 0,
+            "#FF0000",
+
+        Categorie = ">300k ABS et supérieur à 6 mois"
+            && NbSuspens = 0,
+            "#00B050",
+
+        BLANK()
+    )
