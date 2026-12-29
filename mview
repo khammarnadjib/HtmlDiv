@@ -1,160 +1,110 @@
 
+
 Valeur_Monthly =
-VAR TodayDate = TODAY()
-
-VAR StartCurrentMonth =
-    DATE(YEAR(TodayDate), MONTH(TodayDate), 1)
-
-VAR StartNextMonth =
-    EOMONTH(TodayDate, 0) + 1
-
-VAR StartPreviousMonth =
-    EOMONTH(TodayDate, -2) + 1
-
-VAR EndPreviousMonth =
-    EOMONTH(TodayDate, -1)
-
-VAR FifthWorkingDayCurrent =
-    MAXX(
-        TOPN(
-            5,
-            FILTER(
-                ALL('Calendar'),
-                'Calendar'[jour] >= StartCurrentMonth
-                    && 'Calendar'[jour] < StartNextMonth
-                    && WEEKDAY('Calendar'[jour], 2) <= 5
-                    && 'Calendar'[ferie] <> "0"
+VAR DatesDisponibles =
+    CALCULATETABLE (
+        SELECTCOLUMNS (
+            VALUES (
+                'acc_cashbreak Aggregated Table'[dat_eff]
             ),
-            'Calendar'[jour], ASC
+            "SnapshotDate",
+            'acc_cashbreak Aggregated Table'[dat_eff]
         ),
-        'Calendar'[jour]
+        REMOVEFILTERS ( 'Calendar' ),
+        REMOVEFILTERS (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        )
     )
 
-VAR FifthWorkingDayPrevious =
-    MAXX(
-        TOPN(
-            5,
-            FILTER(
-                ALL('Calendar'),
-                'Calendar'[jour] >= StartPreviousMonth
-                    && 'Calendar'[jour] <= EndPreviousMonth
-                    && WEEKDAY('Calendar'[jour], 2) <= 5
-                    && 'Calendar'[ferie] <> "0"
-            ),
-            'Calendar'[jour], ASC
-        ),
-        'Calendar'[jour]
+VAR DerniereDate =
+    MAXX ( DatesDisponibles, [SnapshotDate] )
+
+VAR SnapshotsMois =
+    FILTER (
+        DatesDisponibles,
+        EOMONTH ( [SnapshotDate], 0 )
+            = EOMONTH ( DerniereDate, 0 )
     )
 
-VAR MonthlyTarget =
-    IF(
-        TodayDate >= FifthWorkingDayCurrent,
-        FifthWorkingDayCurrent,
-        FifthWorkingDayPrevious
+VAR Date5eJourOuvre =
+    MAXX (
+        TOPN (
+            5,
+            SnapshotsMois,
+            [SnapshotDate], ASC
+        ),
+        [SnapshotDate]
     )
 
 RETURN
-    CALCULATE(
-        [Valeur_Agg],
-        REMOVEFILTERS('Calendar'),
-        REMOVEFILTERS(
+    IF (
+        COUNTROWS ( SnapshotsMois ) < 5,
+        BLANK (),
+        CALCULATE (
+            [Valeur_Agg],
+            REMOVEFILTERS ( 'Calendar' ),
+            REMOVEFILTERS (
+                'acc_cashbreak Aggregated Table'[dat_eff]
+            ),
             'acc_cashbreak Aggregated Table'[dat_eff]
-        ),
-        'acc_cashbreak Aggregated Table'[dat_eff] = MonthlyTarget
+                = Date5eJourOuvre
+        )
     )
+
 
 
 ---------
 
 
 
+
 Valeur_Monthly_Precedente =
-VAR TodayDate = TODAY()
-
-VAR StartCurrentMonth =
-    DATE(YEAR(TodayDate), MONTH(TodayDate), 1)
-
-VAR StartNextMonth =
-    EOMONTH(TodayDate, 0) + 1
-
-VAR StartPreviousMonth =
-    EOMONTH(TodayDate, -2) + 1
-
-VAR EndPreviousMonth =
-    EOMONTH(TodayDate, -1)
-
-VAR FifthWorkingDayCurrent =
-    MAXX(
-        TOPN(
-            5,
-            FILTER(
-                ALL('Calendar'),
-                'Calendar'[jour] >= StartCurrentMonth
-                    && 'Calendar'[jour] < StartNextMonth
-                    && WEEKDAY('Calendar'[jour], 2) <= 5
-                    && 'Calendar'[ferie] <> "0"
+VAR DatesDisponibles =
+    CALCULATETABLE (
+        SELECTCOLUMNS (
+            VALUES (
+                'acc_cashbreak Aggregated Table'[dat_eff]
             ),
-            'Calendar'[jour], ASC
+            "SnapshotDate",
+            'acc_cashbreak Aggregated Table'[dat_eff]
         ),
-        'Calendar'[jour]
+        REMOVEFILTERS ( 'Calendar' ),
+        REMOVEFILTERS (
+            'acc_cashbreak Aggregated Table'[dat_eff]
+        )
     )
 
-VAR FifthWorkingDayPrevious =
-    MAXX(
-        TOPN(
-            5,
-            FILTER(
-                ALL('Calendar'),
-                'Calendar'[jour] >= StartPreviousMonth
-                    && 'Calendar'[jour] <= EndPreviousMonth
-                    && WEEKDAY('Calendar'[jour], 2) <= 5
-                    && 'Calendar'[ferie] <> "0"
-            ),
-            'Calendar'[jour], ASC
-        ),
-        'Calendar'[jour]
+VAR DerniereDate =
+    MAXX ( DatesDisponibles, [SnapshotDate] )
+
+VAR SnapshotsMoisPrecedent =
+    FILTER (
+        DatesDisponibles,
+        EOMONTH ( [SnapshotDate], 0 )
+            = EOMONTH ( DerniereDate, -1 )
     )
 
-VAR MonthlyTarget =
-    IF(
-        TodayDate >= FifthWorkingDayCurrent,
-        FifthWorkingDayCurrent,
-        FifthWorkingDayPrevious
-    )
-
-VAR StartTargetMonth =
-    DATE(YEAR(MonthlyTarget), MONTH(MonthlyTarget), 1)
-
-VAR StartMonthBeforeTarget =
-    EOMONTH(StartTargetMonth, -2) + 1
-
-VAR EndMonthBeforeTarget =
-    EOMONTH(StartTargetMonth, -1)
-
-VAR FifthWorkingDayMonthBefore =
-    MAXX(
-        TOPN(
+VAR Date5eJourOuvrePrecedent =
+    MAXX (
+        TOPN (
             5,
-            FILTER(
-                ALL('Calendar'),
-                'Calendar'[jour] >= StartMonthBeforeTarget
-                    && 'Calendar'[jour] <= EndMonthBeforeTarget
-                    && WEEKDAY('Calendar'[jour], 2) <= 5
-                    && 'Calendar'[ferie] <> "0"
-            ),
-            'Calendar'[jour], ASC
+            SnapshotsMoisPrecedent,
+            [SnapshotDate], ASC
         ),
-        'Calendar'[jour]
+        [SnapshotDate]
     )
 
 RETURN
-    CALCULATE(
-        [Valeur_Agg],
-        REMOVEFILTERS('Calendar'),
-        REMOVEFILTERS(
+    IF (
+        COUNTROWS ( SnapshotsMoisPrecedent ) < 5,
+        BLANK (),
+        CALCULATE (
+            [Valeur_Agg],
+            REMOVEFILTERS ( 'Calendar' ),
+            REMOVEFILTERS (
+                'acc_cashbreak Aggregated Table'[dat_eff]
+            ),
             'acc_cashbreak Aggregated Table'[dat_eff]
-        ),
-        'acc_cashbreak Aggregated Table'[dat_eff]
-            = FifthWorkingDayMonthBefore
+                = Date5eJourOuvrePrecedent
+        )
     )
-
