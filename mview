@@ -1,4 +1,49 @@
 
+Value Agg Evo =
+VAR SelectedUnit =
+    SELECTEDVALUE ( Unit[Order], 0 )
+
+VAR VisionSelected =
+    SELECTEDVALUE (
+        'Aged Balance Parameter'[Value4],
+        "Daily"
+    )
+
+VAR CurrentDate =
+    TODAY()
+
+VAR LastCompleteMonth =
+    EOMONTH ( CurrentDate, -1 )
+
+VAR CurrentAxisDate =
+    MAX ( 'Calendar'[jour] )
+
+VAR SelectedValue =
+    SWITCH (
+        SelectedUnit,
+        0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+        1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+        2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+    )
+
+RETURN
+    SWITCH (
+        TRUE(),
+
+        -- Mode Daily : fonctionnement normal
+        VisionSelected = "Daily",
+            SelectedValue,
+
+        -- Mode Monthly : uniquement les mois complets
+        VisionSelected = "Monthly"
+            && CurrentAxisDate <= LastCompleteMonth,
+            SelectedValue,
+
+        -- Masquer le mois en cours et les dates futures
+        BLANK()
+    )
+
+---- 
 
 Valeur_Monthly =
 VAR DatesDisponibles =
