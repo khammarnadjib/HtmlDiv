@@ -1,4 +1,58 @@
 
+
+RETURN
+    SWITCH (
+        TRUE(),
+
+        -- DAILY : fonctionnement actuel
+        VisionSelected = "Daily",
+            SWITCH (
+                SelectedUnit,
+                0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+                1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+                2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+            ),
+
+        -- MONTHLY : masquer les mois incomplets
+        VisionSelected = "Monthly"
+            && CurrentAxisDate > LastCompleteMonth,
+            BLANK(),
+
+        -- MONTHLY : lorsque le niveau JOUR est développé
+        -- afficher toutes les valeurs quotidiennes
+        VisionSelected = "Monthly"
+            && ISINSCOPE ( 'Calendar'[jour] ),
+            SWITCH (
+                SelectedUnit,
+                0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+                1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+                2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+            ),
+
+        -- MONTHLY : au niveau MOIS
+        -- afficher uniquement le dernier snapshot
+        VisionSelected = "Monthly"
+            && NOT ISINSCOPE ( 'Calendar'[jour] ),
+            CALCULATE (
+                SWITCH (
+                    SelectedUnit,
+                    0, SUM ( 'acc_cashbreak Aggregated Table'[NB Suspense] ),
+                    1, SUM ( 'acc_cashbreak Aggregated Table'[Montant EUR] ),
+                    2, SUM ( 'acc_cashbreak Aggregated Table'[Montant USD] )
+                ),
+                REMOVEFILTERS ( 'Calendar' ),
+                REMOVEFILTERS (
+                    'acc_cashbreak Aggregated Table'[dat_eff]
+                ),
+                'acc_cashbreak Aggregated Table'[dat_eff]
+                    = LastSnapshotDate
+            ),
+
+        BLANK()
+    )
+
+
+-------
 Value Agg Evo =
 VAR SelectedUnit =
     SELECTEDVALUE ( Unit[Order], 0 )
